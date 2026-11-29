@@ -2388,6 +2388,9 @@ idStr idActor::GetWeakpointSoundShader(idEntity* inflictor) {
 	if (!idStr::Icmp(projectileName, "projectile_rocket")) {
 		return spawnArgs.GetString("snd_weakpoint_rocket");
 	}
+	if (!idStr::Icmp(projectileName, "projectile_grenade_thumper")) {
+		return spawnArgs.GetString("snd_weakpoint_rocket");
+	}
 	if (!idStr::Icmp(projectileName, "projectile_bullet_shotgun_classic")) {
 		return spawnArgs.GetString("snd_weakpoint_shotgun");
 	}
