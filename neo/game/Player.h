@@ -52,6 +52,7 @@ If you have questions concerning this license or the applicable additional terms
 #define WEAPON_SOULCUBE 	( 1 << 9 )
 #define WEAPON_CHAINSAW		( 1 << 10 )
 #define WEAPON_CLASSIC		( 1 << 14 )
+#define WEAPON_THUMPER		( 1 << 15 )
 
 #define AMMO_BULLETS	2
 #define AMMO_SHELLS		1

@@ -2831,20 +2831,20 @@ void idPlayer::DrawInventory() {
 	inventoryHud->SetStateBool("player_machinegun_posession", hasMachinegun);
 	inventoryHud->SetStateBool("player_clip_posession", hasMachinegun || inventory.ammo[AMMO_CLIP] > 0);
 
-	// Grenades section TODO: Implement thumper
+	// Grenades section
 	bool hasGrenades = inventory.weapons & WEAPON_GRENADE;
-	// bool hasThumper = inventory.weapons & WEAPON_THUMPER;
-	// if (hasThumper) {
-	// 	const idDict thumperDef = gameLocal.FindEntityDef(spawnArgs.GetString("def_weapon15"))->dict;
-	// 	float thumperClipRatio = ((float)inventory.clip[15]) / thumperDef.GetFloat("clipSize");
-	// 	inventoryHud->SetStateInt("player_thumper_clip", inventory.clip[15]);
-	// 	inventoryHud->SetStateFloat("player_thumper_clip_ratio", thumperClipRatio);
-	// }
+	bool hasThumper = inventory.weapons & WEAPON_THUMPER;
+	if (hasThumper) {
+		const idDict thumperDef = gameLocal.FindEntityDef(spawnArgs.GetString("def_weapon15"))->dict;
+		float thumperClipRatio = ((float)inventory.clip[15]) / thumperDef.GetFloat("clipSize");
+		inventoryHud->SetStateInt("player_thumper_clip", inventory.clip[15]);
+		inventoryHud->SetStateFloat("player_thumper_clip_ratio", thumperClipRatio);
+	}
 	float grenadeCountRatio = inventory.ammo[AMMO_GRENADES] / (float)inventory.MaxAmmoForAmmoClass(this, "ammo_grenades");
 	inventoryHud->SetStateInt("player_grenade_count", inventory.ammo[AMMO_GRENADES]);
 	inventoryHud->SetStateFloat("player_grenade_ratio", grenadeCountRatio);
-	inventoryHud->SetStateBool("player_thumper_posession", false);
-	inventoryHud->SetStateBool("player_grenade_posession", hasGrenades || inventory.ammo[AMMO_GRENADES] > 0);
+	inventoryHud->SetStateBool("player_thumper_posession", hasThumper);
+	inventoryHud->SetStateBool("player_grenade_posession", hasThumper || hasGrenades || inventory.ammo[AMMO_GRENADES] > 0);
 
 	// Belt Section
 	bool hasChaingun = inventory.weapons & WEAPON_CHAINGUN;
