@@ -865,7 +865,11 @@ bool idInventory::Give( idPlayer *owner, const idDict &spawnArgs, const char *st
 							owner->ShowTip(title, text, false);
 						}
 					}
-					clip[i] = weaponDecl->dict.GetInt("clipSize", "0");
+					int clipSize = weaponDecl->dict.GetInt("clipSize", "0");
+					ammo_t ammoIndex = AmmoIndexForWeaponClass(weaponName, NULL);
+					const char* ammoName = idWeapon::GetAmmoNameForNum(AmmoIndexForWeaponClass(weaponName, NULL));
+					int weaponAmmo =  weaponDecl->dict.GetInt(va("inv_%s", ammoName));
+					clip[i] = Min(int(weaponAmmo * g_itemValueScale.GetFloat()) + ammo[ammoIndex], clipSize);
 					weaponPulse = true;
 					weapons |= ( 1 << i );
 					tookWeapon = true;
