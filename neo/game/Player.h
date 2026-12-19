@@ -52,6 +52,7 @@ If you have questions concerning this license or the applicable additional terms
 #define WEAPON_SOULCUBE 	( 1 << 9 )
 #define WEAPON_CHAINSAW		( 1 << 10 )
 #define WEAPON_CLASSIC		( 1 << 14 )
+#define WEAPON_THUMPER		( 1 << 15 )
 
 #define AMMO_BULLETS	2
 #define AMMO_SHELLS		1
@@ -88,6 +89,7 @@ extern const idEventDef EV_Player_GetMaxArmor;
 extern const idEventDef EV_SpectatorTouch;
 extern const idEventDef EV_GetClipCount;
 extern const idEventDef EV_SetClipCount;
+extern const idEventDef EV_Player_SetEnvirosuitFilter;
 
 const float THIRD_PERSON_FOCUS_DISTANCE	= 512.0f;
 const int	LAND_DEFLECT_TIME = 150;
@@ -752,6 +754,7 @@ private:
 	void					Event_GetIdealWeapon( void );
 	void					Event_GetClipCount(const int index);
 	void 					Event_SetClipCount(const int index, const int amount);
+	void					Event_SetEnvirosuitFilter(bool enable);
 };
 
 ID_INLINE bool idPlayer::IsReady( void ) {

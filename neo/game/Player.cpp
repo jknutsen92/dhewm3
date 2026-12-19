@@ -97,6 +97,7 @@ const idEventDef EV_SpectatorTouch( "spectatorTouch", "et" );
 const idEventDef EV_Player_GetIdealWeapon( "getIdealWeapon", NULL, 's' );
 const idEventDef EV_Player_GetClipCount("getClipCount", "d", 'd');
 const idEventDef EV_Player_SetClipCount("setClipCount", "dd");
+const idEventDef EV_Player_SetEnvirosuitFilter("setEnvirosuitFilter", "d");
 
 CLASS_DECLARATION( idActor, idPlayer )
 	EVENT( EV_Player_GetButtons,			idPlayer::Event_GetButtons )
@@ -123,6 +124,7 @@ CLASS_DECLARATION( idActor, idPlayer )
 	EVENT( EV_Player_GetIdealWeapon,		idPlayer::Event_GetIdealWeapon )
 	EVENT( EV_Player_GetClipCount,			idPlayer::Event_GetClipCount )
 	EVENT( EV_Player_SetClipCount, 			idPlayer::Event_SetClipCount )
+	EVENT( EV_Player_SetEnvirosuitFilter,	idPlayer::Event_SetEnvirosuitFilter )
 END_CLASS
 
 const int MAX_RESPAWN_TIME = 10000;
@@ -863,7 +865,11 @@ bool idInventory::Give( idPlayer *owner, const idDict &spawnArgs, const char *st
 							owner->ShowTip(title, text, false);
 						}
 					}
-					clip[i] = weaponDecl->dict.GetInt("clipSize", "0");
+					int clipSize = weaponDecl->dict.GetInt("clipSize", "0");
+					ammo_t ammoIndex = AmmoIndexForWeaponClass(weaponName, NULL);
+					const char* ammoName = idWeapon::GetAmmoNameForNum(AmmoIndexForWeaponClass(weaponName, NULL));
+					int weaponAmmo =  weaponDecl->dict.GetInt(va("inv_%s", ammoName));
+					clip[i] = Min(int(weaponAmmo * g_itemValueScale.GetFloat()) + ammo[ammoIndex], clipSize);
 					weaponPulse = true;
 					weapons |= ( 1 << i );
 					tookWeapon = true;
@@ -2829,20 +2835,20 @@ void idPlayer::DrawInventory() {
 	inventoryHud->SetStateBool("player_machinegun_posession", hasMachinegun);
 	inventoryHud->SetStateBool("player_clip_posession", hasMachinegun || inventory.ammo[AMMO_CLIP] > 0);
 
-	// Grenades section TODO: Implement thumper
+	// Grenades section
 	bool hasGrenades = inventory.weapons & WEAPON_GRENADE;
-	// bool hasThumper = inventory.weapons & WEAPON_THUMPER;
-	// if (hasThumper) {
-	// 	const idDict thumperDef = gameLocal.FindEntityDef(spawnArgs.GetString("def_weapon15"))->dict;
-	// 	float thumperClipRatio = ((float)inventory.clip[15]) / thumperDef.GetFloat("clipSize");
-	// 	inventoryHud->SetStateInt("player_thumper_clip", inventory.clip[15]);
-	// 	inventoryHud->SetStateFloat("player_thumper_clip_ratio", thumperClipRatio);
-	// }
+	bool hasThumper = inventory.weapons & WEAPON_THUMPER;
+	if (hasThumper) {
+		const idDict thumperDef = gameLocal.FindEntityDef(spawnArgs.GetString("def_weapon15"))->dict;
+		float thumperClipRatio = ((float)inventory.clip[15]) / thumperDef.GetFloat("clipSize");
+		inventoryHud->SetStateInt("player_thumper_clip", inventory.clip[15]);
+		inventoryHud->SetStateFloat("player_thumper_clip_ratio", thumperClipRatio);
+	}
 	float grenadeCountRatio = inventory.ammo[AMMO_GRENADES] / (float)inventory.MaxAmmoForAmmoClass(this, "ammo_grenades");
 	inventoryHud->SetStateInt("player_grenade_count", inventory.ammo[AMMO_GRENADES]);
 	inventoryHud->SetStateFloat("player_grenade_ratio", grenadeCountRatio);
-	inventoryHud->SetStateBool("player_thumper_posession", false);
-	inventoryHud->SetStateBool("player_grenade_posession", hasGrenades || inventory.ammo[AMMO_GRENADES] > 0);
+	inventoryHud->SetStateBool("player_thumper_posession", hasThumper);
+	inventoryHud->SetStateBool("player_grenade_posession", hasThumper || hasGrenades || inventory.ammo[AMMO_GRENADES] > 0);
 
 	// Belt Section
 	bool hasChaingun = inventory.weapons & WEAPON_CHAINGUN;
@@ -5403,8 +5409,8 @@ void idPlayer::UpdateAir( void ) {
 		if ( !airless ) {
 			StartSound( "snd_decompress", SND_CHANNEL_ANY, SSF_GLOBAL, false, NULL );
 			StartSound( "snd_noAir", SND_CHANNEL_BODY2, 0, false, NULL );
-			soundWorld->SetEnviroSuit(true);
-			soundWorld->FadeSoundClasses(0, -10, 3.0);
+			soundWorld->FadeSoundClasses(0, -10, 2.5);
+			PostEventMS(&EV_Player_SetEnvirosuitFilter, 2500, true);
 			if ( hud ) {
 				hud->HandleNamedEvent( "noAir" );
 			}
@@ -5425,8 +5431,8 @@ void idPlayer::UpdateAir( void ) {
 		if ( airless ) {
 			StartSound( "snd_recompress", SND_CHANNEL_ANY, SSF_GLOBAL, false, NULL );
 			StopSound( SND_CHANNEL_BODY2, false );
-			soundWorld->SetEnviroSuit(false);
-			soundWorld->FadeSoundClasses(0, 10, 3.0);
+			soundWorld->FadeSoundClasses(0, 10, 2.0);
+			PostEventMS(&EV_Player_SetEnvirosuitFilter, 2000, false);
 			if ( hud ) {
 				hud->HandleNamedEvent( "Air" );
 			}
@@ -5958,6 +5964,10 @@ void idPlayer::PerformImpulse( int impulse ) {
 			}
 			break;
 		}
+		case IMPULSE_23: {
+			SelectWeapon(15, false);
+			break;
+		}
 		case IMPULSE_28: {
 			if ( gameLocal.isClient || entityNumber == gameLocal.localClientNum ) {
 				gameLocal.mpGame.CastVote( gameLocal.localClientNum, true );
@@ -6325,17 +6335,21 @@ void idPlayer::Move( void ) {
 	// update our last valid AAS location for the AI
 	SetAASLocation();
 
+	idBounds combatBounds = combatModel->GetBounds();
 	if ( spectating ) {
 		newEyeOffset = 0.0f;
 	} else if ( health <= 0 ) {
 		newEyeOffset = pm_deadviewheight.GetFloat();
 	} else if ( physicsObj.IsCrouching() ) {
+		combatBounds[1][2] = pm_crouchheight.GetFloat();
 		newEyeOffset = pm_crouchviewheight.GetFloat();
 	} else if ( GetBindMaster() && GetBindMaster()->IsType( idAFEntity_Vehicle::Type ) ) {
 		newEyeOffset = 0.0f;
 	} else {
+		combatBounds[1][2] = pm_normalheight.GetFloat();
 		newEyeOffset = pm_normalviewheight.GetFloat();
 	}
+	combatModel->LoadModel(idTraceModel(combatBounds));
 
 	if ( EyeHeight() != newEyeOffset ) {
 		if ( spectating ) {
@@ -8880,6 +8894,10 @@ void idPlayer::Event_GetClipCount(const int index) {
 
 void idPlayer::Event_SetClipCount(const int index, const int amount) {
 	inventory.clip[index] = amount;
+}
+
+void idPlayer::Event_SetEnvirosuitFilter(bool enable) {
+	soundSystem->GetPlayingSoundWorld()->SetEnviroSuit(enable);
 }
 
 /*

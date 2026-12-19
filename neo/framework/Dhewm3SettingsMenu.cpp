@@ -1193,7 +1193,8 @@ static void InitBindingEntries()
 			}
 		}
 	}
-	bindingEntries.Append( BindingEntry( "_impulse16", "Pistol+Flashlight" ) );
+	bindingEntries.Append( BindingEntry( "_impulse16", "Pistol + Flashlight" ) );
+	bindingEntries.Append(BindingEntry("_impulse23", "MAG Launcher"));
 
 	for ( const BindingEntryTemplate& bet : betsOther ) {
 		bindingEntries.Append( BindingEntry( bet ) );
