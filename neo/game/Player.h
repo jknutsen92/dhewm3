@@ -90,6 +90,10 @@ extern const idEventDef EV_SpectatorTouch;
 extern const idEventDef EV_GetClipCount;
 extern const idEventDef EV_SetClipCount;
 extern const idEventDef EV_Player_SetEnvirosuitFilter;
+extern const idEventDef EV_Player_HasWeapon;
+extern const idEventDef EV_Player_RemoveWeapon;
+extern const idEventDef EV_Player_GetAmmoCount;
+extern const idEventDef EV_Player_SetAmmoCount;
 
 const float THIRD_PERSON_FOCUS_DISTANCE	= 512.0f;
 const int	LAND_DEFLECT_TIME = 150;
@@ -490,6 +494,7 @@ public:
 	void					RaiseWeapon( void );
 	void					WeaponLoweringCallback( void );
 	void					WeaponRisingCallback( void );
+	bool 					HasWeapon(const char* weaponName);
 	void					RemoveWeapon( const char *weap );
 	bool					CanShowWeaponViewmodel( void ) const;
 
@@ -755,6 +760,10 @@ private:
 	void					Event_GetClipCount(const int index);
 	void 					Event_SetClipCount(const int index, const int amount);
 	void					Event_SetEnvirosuitFilter(bool enable);
+	void 					Event_HasWeapon(const char* weaponName);
+	void 					Event_RemoveWeapon(const char* weaponName);
+	void 					Event_GetAmmoCount(const char* ammoName);
+	void					Event_SetAmmoCount(const char* ammoName, int count);
 };
 
 ID_INLINE bool idPlayer::IsReady( void ) {

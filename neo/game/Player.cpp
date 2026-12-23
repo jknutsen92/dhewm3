@@ -98,6 +98,10 @@ const idEventDef EV_Player_GetIdealWeapon( "getIdealWeapon", NULL, 's' );
 const idEventDef EV_Player_GetClipCount("getClipCount", "d", 'd');
 const idEventDef EV_Player_SetClipCount("setClipCount", "dd");
 const idEventDef EV_Player_SetEnvirosuitFilter("setEnvirosuitFilter", "d");
+const idEventDef EV_Player_HasWeapon("hasWeapon", "s", 'd');
+const idEventDef EV_Player_RemoveWeapon("removeWeapon", "s");
+const idEventDef EV_Player_GetAmmoCount("getAmmoCount", "s", 'd');
+const idEventDef EV_Player_SetAmmoCount("setAmmoCount", "sd");
 
 CLASS_DECLARATION( idActor, idPlayer )
 	EVENT( EV_Player_GetButtons,			idPlayer::Event_GetButtons )
@@ -125,6 +129,10 @@ CLASS_DECLARATION( idActor, idPlayer )
 	EVENT( EV_Player_GetClipCount,			idPlayer::Event_GetClipCount )
 	EVENT( EV_Player_SetClipCount, 			idPlayer::Event_SetClipCount )
 	EVENT( EV_Player_SetEnvirosuitFilter,	idPlayer::Event_SetEnvirosuitFilter )
+	EVENT( EV_Player_HasWeapon, 			idPlayer::Event_HasWeapon )
+	EVENT( EV_Player_RemoveWeapon,			idPlayer::Event_RemoveWeapon )
+	EVENT( EV_Player_GetAmmoCount, 			idPlayer::Event_GetAmmoCount )
+	EVENT( EV_Player_SetAmmoCount, 			idPlayer::Event_SetAmmoCount )
 END_CLASS
 
 const int MAX_RESPAWN_TIME = 10000;
@@ -8898,6 +8906,28 @@ void idPlayer::Event_SetClipCount(const int index, const int amount) {
 
 void idPlayer::Event_SetEnvirosuitFilter(bool enable) {
 	soundSystem->GetPlayingSoundWorld()->SetEnviroSuit(enable);
+}
+
+void idPlayer::Event_HasWeapon(const char* weaponName) {
+	for (int i = 0; i < MAX_WEAPONS; i++) {
+		if (!idStr::Icmp(weaponName, spawnArgs.GetString(va("def_weapon%d", i)))) {
+			return idThread::ReturnInt(inventory.weapons & (1 << i));
+		}
+	}
+}
+
+void idPlayer::Event_RemoveWeapon(const char *weaponName) {
+	inventory.Drop( spawnArgs, weaponName, -1 );
+}
+
+void idPlayer::Event_GetAmmoCount(const char* ammoName) {
+	ammo_t ammoIndex = inventory.AmmoIndexForAmmoClass(ammoName);
+	return idThread::ReturnInt(inventory.ammo[ammoIndex]);
+}
+
+void idPlayer::Event_SetAmmoCount(const char* ammoName, int count) {
+	ammo_t ammoIndex = inventory.AmmoIndexForAmmoClass(ammoName);
+	inventory.ammo[ammoIndex] = count;
 }
 
 /*
